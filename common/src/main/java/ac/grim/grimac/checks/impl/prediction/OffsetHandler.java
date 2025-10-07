@@ -8,7 +8,12 @@ import ac.grim.grimac.checks.CheckData;
 import ac.grim.grimac.checks.type.PostPredictionCheck;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.anticheat.update.PredictionComplete;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @CheckData(name = "Simulation", decay = 0.02)
@@ -24,6 +29,8 @@ public class OffsetHandler extends Check implements PostPredictionCheck {
     // Current advantage gained
     double advantageGained = 0;
 
+    private static final Gson GSON = new Gson();
+
     public OffsetHandler(GrimPlayer player) {
         super(player);
     }
@@ -35,6 +42,28 @@ public class OffsetHandler extends Check implements PostPredictionCheck {
 
         CompletePredictionEvent completePredictionEvent = new CompletePredictionEvent(player, this, offset);
         GrimAPI.INSTANCE.getEventBus().post(completePredictionEvent);
+
+        try {
+            JsonObject obj = new JsonObject();
+            obj.add("predictionComplete", GSON.toJsonTree(predictionComplete));
+            obj.addProperty("setbackDecayMultiplier", threshold);
+            obj.addProperty("threshold", threshold);
+            obj.addProperty("immediateSetbackThreshold", immediateSetbackThreshold);
+            obj.addProperty("maxAdvantage", immediateSetbackThreshold);
+            obj.addProperty("maxCeiling", immediateSetbackThreshold);
+            obj.addProperty("setbackViolationThreshold", immediateSetbackThreshold);
+            obj.addProperty("advantageGained", immediateSetbackThreshold);
+
+            JsonObject completePredictionEventObj = new JsonObject();
+            completePredictionEventObj.addProperty("cancelled", completePredictionEvent.isCancelled());
+            completePredictionEventObj.addProperty("offset", completePredictionEvent.getOffset());
+            completePredictionEventObj.addProperty("violations", completePredictionEvent.getViolations());
+            completePredictionEventObj.addProperty("eventName", completePredictionEvent.getEventName());
+            // TODO: Maybe add player and check or just fully lets gson try to encode the entire thing?
+            obj.add("completePredictionEvent", completePredictionEventObj);
+
+            player.platformPlayer.sendPluginMessage("thedevs:on_prediction_complete", obj.toString().getBytes(StandardCharsets.UTF_8));
+        }catch (Exception ex) {}
 
         if (completePredictionEvent.isCancelled()) return;
 

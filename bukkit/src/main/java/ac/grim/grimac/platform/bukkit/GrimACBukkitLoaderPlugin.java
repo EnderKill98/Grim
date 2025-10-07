@@ -82,6 +82,13 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
         GrimAPI.INSTANCE.load(this, this.getBukkitInitTasks());
     }
 
+    private static class TheDevsPluginChannels implements StartableInitable {
+        @Override
+        public void start() {
+            GrimAPI.INSTANCE.getPlatformServer().registerOutgoingPluginChannel("thedevs:on_prediction_complete");
+        }
+    }
+
     private Initable[] getBukkitInitTasks() {
         return new Initable[] {
                 new ExemptOnlinePlayersOnReload(),
@@ -92,7 +99,8 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
                     if (BukkitMessagePlaceHolderManager.hasPlaceholderAPI) {
                         new PlaceholderAPIExpansion().register();
                     }
-                }
+                },
+                new TheDevsPluginChannels(),
         };
     }
 
